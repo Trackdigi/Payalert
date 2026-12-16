@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#06A862" />
+  <title>PayAlert Live — Verified Business Credit System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090A0F;
+      color: #F8FAFC;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes slideDownSpring {
+      0% { transform: translate(-50%, -120%) scale(0.95); opacity: 0; }
+      70% { transform: translate(-50%, 6px) scale(1.01); opacity: 1; }
+      100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+    }
+    .animate-heads-up {
+      animation: slideDownSpring 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // =========================================================================
+    // 1. YOUR LIVE FIREBASE CONFIGURATION
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCE7HhMowVAEUFFJvRo7EgCQLb3qZPauVA",
+      authDomain: "payalert-012.firebaseapp.com",
+      databaseURL: "https://payalert-012-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "payalert-012",
+      storageBucket: "payalert-012.firebasestorage.app",
+      messagingSenderId: "352718205797",
+      appId: "1:352718205797:web:404229ce04487724d5278c",
+      measurementId: "G-YP44K4PSMV"
+    };
+
+    const isFirebaseConfigured =
+      firebaseConfig.apiKey !== "PASTE_YOUR_API_KEY" &&
+      typeof firebaseConfig.databaseURL === "string" &&
+      firebaseConfig.databaseURL.startsWith("https://");
+
+    let db = null;
+    if (isFirebaseConfigured) {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      db = firebase.database();
+    }
+
+    // =========================================================================
+    // 2. BANK THEMES & CRISP VECTOR LOGOS
+    // =========================================================================
+    const BANKS = {
+      HDFC: { key: 'HDFC', name: 'HDFC Bank', senderId: 'AD-HDFCBK-T', shell: '#004C8F', tint: '#EBF3FA', accent: '#004C8F' },
+      SBI: { key: 'SBI', name: 'State Bank of India', senderId: 'AD-SBINB-K', shell: '#1A56DB', tint: '#EBF2FE', accent: '#1A56DB' },
+      ICICI: { key: 'ICICI', name: 'ICICI Bank', senderId: 'AD-ICICIB-T', shell: '#B02A30', tint: '#FBECEC', accent: '#B02A30' },
+      AXIS: { key: 'AXIS', name: 'Axis Bank', senderId: 'AD-AXISBK-T', shell: '#97144D', tint: '#F8E8EF', accent: '#97144D' },
+      KOTAK: { key: 'KOTAK', name: 'Kotak Mahindra Bank', senderId: 'AD-KOTAKB-T', shell: '#ED1C24', tint: '#FDECEC', accent: '#D91920' },
+      PNB: { key: 'PNB', name: 'Punjab National Bank', senderId: 'AD-PNBSMS-T', shell: '#A20A3A', tint: '#F9E8EE', accent: '#A20A3A' },
+      BOB: { key: 'BOB', name: 'Bank of Baroda', senderId: 'AD-BARODB-T', shell: '#F26522', tint: '#FEF0E8', accent: '#D95314' }
+    };
+
+    function BankVectorLogo({ bankKey }) {
+      switch (bankKey) {
+        case 'HDFC':
+          return (
+            <svg viewBox="0 0 36 36" className="w-7 h-7">
+              <rect x="4" y="4" width="28" height="28" fill="#E21E26" rx="2" />
+              <rect x="10" y="10" width="16" height="16" fill="#FFFFFF" />
+              <rect x="4" y="16" width="28" height="4" fill="#FFFFFF" />
+              <rect x="16" y="4" width="4" height="28" fill="#FFFFFF" />
+              <rect x="13" y="13" width="10" height="10" fill="#004C8F" />
+            </svg>
+          );
+        case 'SBI':
+          return (
+            <svg viewBox="0 0 36 36" className="w-7 h-7">
+              <circle cx="18" cy="18" r="14" fill="#1A56DB" />
+              <circle cx="18" cy="14" r="3.5" fill="#FFFFFF" />
+              <rect x="16.4" y="16" width="3.2" height="16" fill="#FFFFFF" />
+            </svg>
+          );
+        case 'ICICI':
+          return (
+            <svg viewBox="0 0 36 36" className="w-7 h-7">
+              <circle cx="18" cy="18" r="14" fill="#B02A30" />
+              <path d="M11 22 C14 12, 22 12, 25 22" stroke="#F58220" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+              <circle cx="18" cy="12" r="2.2" fill="#FFFFFF" />
+            </svg>
+          );
+        case 'AXIS':
+          return (
+            <svg viewBox="0 0 36 36" className="w-7 h-7">
+              <polygon points="18,5 31,29 24.5,29 18,17 11.5,29 5,29" fill="#97144D" />
+              <polygon points="18,17 24.5,29 18,29" fill="#6E0D37" />
+            </svg>
+          );
+        case 'KOTAK':
+          return (
+            <svg viewBox="0 0 36 36" className="w-7 h-7">
+              <circle cx="18" cy="18" r="14" fill="#ED1C24" />
+              <path d="M10 18 C10 13, 16 13, 18 18 C20 23, 26 23, 26 18 C26 13, 20 13, 18 18 C16 23, 10 23, 10 18 Z" stroke="#FFFFFF" strokeWidth="2.6" fill="none" />
+            </svg>
+          );
+        case 'PNB':
+          return (
+            <svg viewBox="0 0 36 36" className="w-7 h-7">
+              <rect x="5" y="5" width="26" height="26" rx="6" fill="#A20A3A" />
+              <text x="18" y="23" textAnchor="middle" fill="#FBBF24" fontSize="13" fontWeight="800" fontFamily="sans-serif">pnb</text>
+            </svg>
+          );
+        case 'BOB':
+        default:
+          return (
+            <svg viewBox="0 0 36 36" className="w-7 h-7">
+              <rect x="5" y="5" width="26" height="26" rx="6" fill="#F26522" />
+              <text x="18" y="24" textAnchor="middle" fill="#FFFFFF" fontSize="16" fontWeight="800" fontFamily="sans-serif">B</text>
+            </svg>
+          );
+      }
+    }
+
+    function VerifiedScallopBadge() {
+      return (
+        <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0">
+          <path
+            fill="#1A73E8"
+            d="M12 1.5l2.4 1.6 2.9-.3 1.3 2.6 2.6 1.3-.3 2.9 1.6 2.4-1.6 2.4.3 2.9-2.6 1.3-1.3 2.6-2.9-.3L12 22.5l-2.4-1.6-2.9.3-1.3-2.6-2.6-1.3.3-2.9L1.5 12l1.6-2.4-.3-2.9 2.6-1.3 1.3-2.6 2.9.3L12 1.5z"
+          />
+          <path
+            d="M8.5 12.2l2.3 2.3 4.8-4.8"
+            stroke="#FFFFFF"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </svg>
+      );
+    }
+
+    // =========================================================================
+    // 3. STANDARD ANDROID DEFAULT MESSAGE NOTIFICATION TONE (WEB AUDIO API)
+    // =========================================================================
+    let sharedAudioCtx = null;
+    function unlockAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+      } catch (e) {}
+    }
+
+    function playDefaultMessageTone() {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([120, 80, 120]);
+        }
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+
+        const ctx = sharedAudioCtx;
+        const now = ctx.currentTime;
+
+        const notes = [
+          { freq: 1046.50, start: 0.00, dur: 0.14, gain: 0.22 },
+          { freq: 1318.51, start: 0.085, dur: 0.16, gain: 0.24 },
+          { freq: 1567.98, start: 0.17, dur: 0.36, gain: 0.26 }
+        ];
+
+        notes.forEach((n) => {
+          const osc = ctx.createOscillator();
+          const harmonic = ctx.createOscillator();
+          const gainNode = ctx.createGain();
+          const harmGain = ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+          harmonic.type = 'triangle';
+          harmonic.frequency.setValueAtTime(n.freq * 2, now + n.start);
+
+          gainNode.gain.setValueAtTime(0.0001, now + n.start);
+          gainNode.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.012);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+
+          harmGain.gain.setValueAtTime(0.0001, now + n.start);
+          harmGain.gain.linearRampToValueAtTime(n.gain * 0.18, now + n.start + 0.01);
+          harmGain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + (n.dur * 0.6));
+
+          osc.connect(gainNode);
+          harmonic.connect(harmGain);
+          gainNode.connect(ctx.destination);
+          harmGain.connect(ctx.destination);
+
+          osc.start(now + n.start);
+          harmonic.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
+          harmonic.stop(now + n.start + n.dur + 0.02);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. REAL-TIME DATE & TIME FORMATTER
+    // =========================================================================
+    function getLiveTimestampParts() {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const yy = String(d.getFullYear()).slice(-2);
+      return {
+        timeStr: `${hh}:${mm}`,
+        dateStr: `${dd}-${mo}-${yy}`,
+        fullIso: d.toISOString()
+      };
+    }
+
+    // =========================================================================
+    // 5. FLOATING HEADS-UP POPUP COMPONENT
+    // =========================================================================
+    function FloatingAlertOverlay({ alert, onDismiss }) {
+      const [smsExpanded, setSmsExpanded] = useState(false);
+      const [replyOpen, setReplyOpen] = useState(false);
+      const [replyText, setReplyText] = useState('');
+
+      useEffect(() => {
+        if (!alert) return;
+        const sec = Number(alert.durationSec ?? 7);
+        if (sec > 0) {
+          const timer = setTimeout(() => onDismiss(), sec * 1000);
+          return () => clearTimeout(timer);
+        }
+      }, [alert, onDismiss]);
+
+      if (!alert) return null;
+
+      const bank = BANKS[alert.bankKey] || BANKS.HDFC;
+      const shellColor = alert.useClassicGreen ? '#06A862' : bank.shell;
+      const tintColor = alert.useClassicGreen ? '#EAF7F0' : bank.tint;
+      const accentColor = alert.useClassicGreen ? '#169B62' : bank.accent;
+
+      const showSms = alert.alertMode === 'dual' || alert.alertMode === 'sms';
+      const showCard = alert.alertMode === 'dual' || alert.alertMode === 'truecaller';
+
+      return (
+        <div
+          className="fixed top-3 left-1/2 z-50 w-[calc(100%-24px)] max-w-[372px] animate-heads-up space-y-2"
+          style={{ transform: 'translateX(-50%)' }}
+        >
+          {showSms && (
+            <div className="bg-white text-neutral-900 rounded-[22px] p-3 shadow-[0_10px_28px_rgba(0,0,0,0.28)] border border-black/5">
+              <div className="flex items-start gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-[#DCEEFF] flex items-center justify-center shrink-0 mt-0.5">
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 fill-[#1A73E8]">
+                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 11H7v-2h10v2zm0-3H7V8h10v2z" />
+                  </svg>
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[13.5px] font-bold text-[#1F1F1F] truncate">
+                      {alert.senderId || bank.senderId}
+                    </span>
+                    <span className="text-[12px] text-[#5F6368] shrink-0">
+                      · {alert.liveTime}
+                    </span>
+                  </div>
+                  <p className={`text-[13px] text-[#3C4043] leading-snug mt-0.5 ${smsExpanded ? '' : 'truncate'}`}>
+                    {alert.resolvedSms}
+                  </p>
+
+                  {smsExpanded && (
+                    <div className="mt-2.5 pt-2 border-t border-neutral-100 flex items-center gap-2">
+                      <button
+                        onClick={onDismiss}
+                        className="px-3 py-1 rounded-full bg-[#E8F0FE] text-[#1A73E8] text-xs font-semibold"
+                      >
+                        Mark as read
+                      </button>
+                      <button
+                        onClick={() => setReplyOpen(!replyOpen)}
+                        className="px-3 py-1 rounded-full bg-neutral-100 text-neutral-700 text-xs font-semibold"
+                      >
+                        Reply
+                      </button>
+                    </div>
+                  )}
+
+                  {replyOpen && (
+                    <div className="mt-2 flex gap-1.5">
+                      <input
+                        type="text"
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        placeholder="Type reply..."
+                        className="flex-1 bg-neutral-100 rounded-full px-3 py-1 text-xs text-neutral-900 focus:outline-none"
+                      />
+                      <button
+                        onClick={onDismiss}
+                        className="px-3 py-1 rounded-full bg-[#1A73E8] text-white text-xs font-semibold"
+                      >
+                        Send
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => setSmsExpanded(!smsExpanded)}
+                  className="w-6 h-6 rounded-full bg-[#F1F3F4] flex items-center justify-center text-neutral-600 shrink-0 mt-0.5"
+                  aria-label="Expand SMS"
+                >
+                  <svg
+                    viewBox="0 0 20 20"
+                    className={`w-4 h-4 transition-transform ${smsExpanded ? 'rotate-180' : ''}`}
+                    fill="currentColor"
+                  >
+                    <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {showCard && (
+            <div
+              className="rounded-[16px] p-2 shadow-[0_14px_32px_rgba(0,0,0,0.34)] transition-colors duration-300"
+              style={{ backgroundColor: shellColor }}
+            >
+              <div className="h-9 px-2 flex items-center justify-between text-white">
+                <div className="text-[16px] tracking-[-0.03em] leading-none select-none">
+                  <span className="font-bold">true</span>
+                  <span className="font-normal opacity-95">caller</span>
+                </div>
+
+                <div className="text-[13.5px] font-normal text-white/95 tabular-nums">
+                  SMS • {alert.liveTime}
+                </div>
+
+                <button
+                  onClick={onDismiss}
+                  className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-white/15 transition-colors"
+                  aria-label="Close"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 stroke-white" strokeWidth="2" fill="none">
+                    <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="bg-white rounded-[12px] overflow-hidden">
+                <div className="p-3.5 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="relative shrink-0">
+                      <div
+                        className="w-[46px] h-[46px] rounded-full bg-white flex items-center justify-center"
+                        style={{ border: `1.5px solid ${shellColor}` }}
+                      >
+                        <BankVectorLogo bankKey={bank.key} />
+                      </div>
+                      <div
+                        className="w-4 h-4 rounded-full flex items-center justify-center absolute -top-0.5 -left-0.5 ring-2 ring-white"
+                        style={{ backgroundColor: shellColor }}
+                      >
+                        <svg viewBox="0 0 16 16" className="w-2.5 h-2.5 fill-white">
+                          <path d="M6 2a1 1 0 00-1 1v1H3a1.5 1.5 0 00-1.5 1.5v6A1.5 1.5 0 003 13h10a1.5 1.5 0 001.5-1.5v-6A1.5 1.5 0 0013 4h-2V3a1 1 0 00-1-1H6zm0 1.5h4V4H6v-.5z" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[17px] font-semibold text-[#3C4043] leading-tight truncate">
+                          {bank.name}
+                        </span>
+                        <VerifiedScallopBadge />
+                      </div>
+                      <div
+                        className="text-[11px] font-semibold uppercase tracking-[0.03em] mt-0.5"
+                        style={{ color: accentColor }}
+                      >
+                        VERIFIED BUSINESS
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="text-[26px] font-bold text-[#2BB656] leading-tight tabular-nums">
+                      + ₹{alert.amount}
+                    </div>
+                    <div className="text-[14.5px] text-[#4A4E54] mt-0.5 truncate">
+                      Received from {alert.senderName}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={onDismiss}
+                  className="w-full h-11 flex items-center justify-center text-[13px] font-semibold uppercase tracking-[0.06em] transition-opacity active:opacity-80"
+                  style={{ backgroundColor: tintColor, color: accentColor }}
+                >
+                  MARK AS READ
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 6. MAIN APPLICATION (USER RECEIVER + ADMIN DISPATCHER)
+    // =========================================================================
+    function App() {
+      const [view, setView] = useState('user');
+      const [adminUnlocked, setAdminUnlocked] = useState(false);
+      const [pinInput, setPinInput] = useState('');
+
+      const [currentUser, setCurrentUser] = useState(() => {
+        try {
+          const saved = localStorage.getItem('payalert_user_v1');
+          return saved ? JSON.parse(saved) : null;
+        } catch (e) {
+          return null;
+        }
+      });
+
+      const [regName, setRegName
